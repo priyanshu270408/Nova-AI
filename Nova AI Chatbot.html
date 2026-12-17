@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova AI — Intelligent Assistant</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Marked.js for clean Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        nova: {
+                            bg: '#09090b',
+                            surface: '#111114',
+                            card: '#18181b',
+                            border: '#27272a',
+                            accent: '#6366f1',
+                            accentHover: '#818cf8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+
+        /* Message Entry Animation */
+        @keyframes slideUpFade {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-message {
+            animation: slideUpFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Typing indicator dots */
+        @keyframes bounceDot {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .typing-dot {
+            animation: bounceDot 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        /* Markdown Content Styling */
+        .prose-nova p { margin-bottom: 0.65rem; line-height: 1.65; }
+        .prose-nova p:last-child { margin-bottom: 0; }
+        .prose-nova ul, .prose-nova ol { margin-left: 1.25rem; margin-bottom: 0.65rem; list-style-type: disc; }
+        .prose-nova ol { list-style-type: decimal; }
+        .prose-nova li { margin-bottom: 0.25rem; }
+        .prose-nova strong { font-weight: 600; color: #f4f4f5; }
+        .prose-nova code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+            background: #27272a;
+            color: #e4e4e7;
+            padding: 0.15rem 0.35rem;
+            border-radius: 0.375rem;
+        }
+        .prose-nova pre {
+            background: #0c0c0f;
+            border: 1px solid #27272a;
+            border-radius: 0.75rem;
+            padding: 0.9rem 1rem;
+            overflow-x: auto;
+            margin: 0.75rem 0;
+        }
+        .prose-nova pre code {
+            background: transparent;
+            padding: 0;
+            font-size: 0.85em;
+            color: #d4d4d8;
+        }
+        .prose-nova h1, .prose-nova h2, .prose-nova h3 {
+            font-weight: 600;
+            color: #fafafa;
+            margin-top: 0.9rem;
+            margin-bottom: 0.4rem;
+        }
+        .prose-nova a {
+            color: #818cf8;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body class="bg-nova-bg text-zinc-100 h-screen flex flex-col overflow-hidden antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Header -->
+    <header class="flex-none border-b border-nova-border bg-nova-surface/80 backdrop-blur-md z-20 px-4 sm:px-6 py-3">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-semibold tracking-tight text-white leading-tight">Nova AI</h1>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="text-[11px] text-zinc-400 font-medium">Online • Gemini</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls: Persona Selector & Clear Button -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="relative">
+                    <select id="personaSelect" aria-label="Select AI Persona"
+                        class="appearance-none bg-nova-card hover:bg-zinc-800 border border-nova-border text-zinc-200 text-xs sm:text-sm font-medium rounded-xl pl-3 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition cursor-pointer">
+                        <option value="assistant">Helpful Assistant</option>
+                        <option value="coder">Coding Tutor</option>
+                        <option value="writer">Creative Writer</option>
+                        <option value="study">Study Buddy</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"></i>
+                </div>
+
+                <button id="clearBtn" title="Clear chat history"
+                    class="p-2 rounded-xl bg-nova-card hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30 border border-nova-border text-zinc-400 transition active:scale-95">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Chat Area -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6 scroll-smooth">
+        <div class="max-w-4xl mx-auto flex flex-col gap-5" id="messagesList">
+
+            <!-- Empty State / Welcome Screen -->
+            <div id="emptyState" class="flex flex-col items-center justify-center text-center py-12 sm:py-20 animate-message">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 via-purple-500/20 to-cyan-500/20 border border-indigo-500/30 flex items-center justify-center mb-5 shadow-xl shadow-indigo-500/10">
+                    <i data-lucide="bot" class="w-8 h-8 text-indigo-400"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">
+                    How can I help you today?
+                </h2>
+                <p id="personaDescription" class="text-sm sm:text-base text-zinc-400 max-w-md mb-8">
+                    I'm Nova, your intelligent AI assistant. Ask me anything, brainstorm ideas, or solve complex problems.
+                </p>
+
+                <!-- Starter Prompt Chips -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl">
+                    <button class="starter-chip group text-left p-4 rounded-2xl bg-nova-surface hover:bg-nova-card border border-nova-border hover:border-indigo-500/40 transition-all duration-200 active:scale-[0.98]"
+                        data-prompt="Explain quantum computing in simple terms with an everyday analogy.">
+                        <div class="flex items-center gap-2 text-indigo-400 text-xs font-medium mb-1">
+                            <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i> Learn something new
+                        </div>
+                        <p class="text-sm text-zinc-200 group-hover:text-white">Explain quantum computing in simple terms</p>
+                    </button>
+
+                    <button class="starter-chip group text-left p-4 rounded-2xl bg-nova-surface hover:bg-nova-card border border-nova-border hover:border-indigo-500/40 transition-all duration-200 active:scale-[0.98]"
+                        data-prompt="Write a clean JavaScript function to debounce an input event and explain how it works.">
+                        <div class="flex items-center gap-2 text-cyan-400 text-xs font-medium mb-1">
+                            <i data-lucide="code-2" class="w-3.5 h-3.5"></i> Code helper
+                        </div>
+                        <p class="text-sm text-zinc-200 group-hover:text-white">Write a JS debounce function with explanation</p>
+                    </button>
+
+                    <button class="starter-chip group text-left p-4 rounded-2xl bg-nova-surface hover:bg-nova-card border border-nova-border hover:border-indigo-500/40 transition-all duration-200 active:scale-[0.98]"
+                        data-prompt="Give me 5 creative ideas for a weekend side project I can build as a beginner.">
+                        <div class="flex items-center gap-2 text-purple-400 text-xs font-medium mb-1">
+                            <i data-lucide="rocket" class="w-3.5 h-3.5"></i> Brainstorm
+                        </div>
+                        <p class="text-sm text-zinc-200 group-hover:text-white">5 creative weekend side project ideas</p>
+                    </button>
+
+                    <button class="starter-chip group text-left p-4 rounded-2xl bg-nova-surface hover:bg-nova-card border border-nova-border hover:border-indigo-500/40 transition-all duration-200 active:scale-[0.98]"
+                        data-prompt="Draft a polite and concise follow-up email after a job interview.">
+                        <div class="flex items-center gap-2 text-emerald-400 text-xs font-medium mb-1">
+                            <i data-lucide="pen-line" class="w-3.5 h-3.5"></i> Writing
+                        </div>
+                        <p class="text-sm text-zinc-200 group-hover:text-white">Draft a follow-up email after an interview</p>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Bottom Input Area -->
+    <footer class="flex-none bg-gradient-to-t from-nova-bg via-nova-bg to-transparent pt-2 pb-4 sm:pb-6 px-4 sm:px-6">
+        <div class="max-w-4xl mx-auto">
+            <form id="chatForm" class="relative flex items-end gap-2 bg-nova-surface border border-nova-border focus-within:border-indigo-500/60 focus-within:ring-2 focus-within:ring-indigo-500/20 rounded-2xl p-2 shadow-2xl shadow-black/50 transition-all">
+                <textarea id="userInput" rows="1" placeholder="Message Nova AI..."
+                    class="flex-1 bg-transparent text-zinc-100 placeholder-zinc-500 text-sm sm:text-base px-3 py-2 max-h-36 resize-none focus:outline-none leading-relaxed"></textarea>
+
+                <button id="sendBtn" type="submit" disabled
+                    class="flex-none w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white flex items-center justify-center transition-all active:scale-95 cursor-pointer disabled:cursor-not-allowed shadow-md">
+                    <i data-lucide="arrow-up" class="w-5 h-5"></i>
+                </button>
+            </form>
+            <p class="text-center text-[11px] text-zinc-500 mt-2.5">
+                Nova AI can make mistakes. Consider checking important information.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification for Copy / Clear -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-zinc-800 text-zinc-100 border border-zinc-700 text-xs font-medium px-4 py-2 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 flex items-center gap-2">
+        <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+        <span id="toastText">Copied to clipboard</span>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Gemini API Configuration
+        const apiKey = ""; // Provided automatically in runtime
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        // Personas / System Instructions
+        const PERSONAS = {
+            assistant: {
+                label: "Helpful Assistant",
+                description: "I'm Nova, your intelligent AI assistant. Ask me anything, brainstorm ideas, or solve complex problems.",
+                systemPrompt: "You are Nova AI, a sleek, helpful, and concise AI assistant. Format responses cleanly using Markdown when helpful."
+            },
+            coder: {
+                label: "Coding Tutor",
+                description: "Ready to debug, explain algorithms, and write clean, well-commented code with you.",
+                systemPrompt: "You are Nova AI acting as an expert Coding Tutor. Provide clean, well-commented code blocks, explain the reasoning step-by-step, and encourage best practices."
+            },
+            writer: {
+                label: "Creative Writer",
+                description: "Let's craft compelling stories, engaging copy, essays, or polished emails together.",
+                systemPrompt: "You are Nova AI acting as a Creative Writer. Write vividly, imaginatively, and adapt your tone to match the user's request."
+            },
+            study: {
+                label: "Study Buddy",
+                description: "Let's break down tough topics, create quizzes, and make learning click.",
+                systemPrompt: "You are Nova AI acting as a supportive Study Buddy. Explain concepts clearly using analogies, bullet points, and occasional quick check-in questions."
+            }
+        };
+
+        // DOM Elements
+        const chatContainer = document.getElementById('chatContainer');
+        const messagesList = document.getElementById('messagesList');
+        const emptyState = document.getElementById('emptyState');
+        const chatForm = document.getElementById('chatForm');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const personaSelect = document.getElementById('personaSelect');
+        const personaDescription = document.getElementById('personaDescription');
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toastText');
+
+        // App State
+        let chatHistory = [];
+        let isGenerating = false;
+        let currentPersona = 'assistant';
+
+        // Configure Marked.js safely
+        marked.setOptions({
+            breaks: true,
+            gfm: true
+        });
+
+        // Show Toast Helper
+        function showToast(message) {
+            toastText.textContent = message;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2200);
+        }
+
+        // Copy text to clipboard using execCommand for iframe compatibility
+        function copyToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Copied to clipboard');
+            } catch (err) {
+                showToast('Failed to copy');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // Auto-resize textarea
+        userInput.addEventListener('input', () => {
+            userInput.style.height = 'auto';
+            userInput.style.height = Math.min(userInput.scrollHeight, 144) + 'px';
+            sendBtn.disabled = userInput.value.trim().length === 0 || isGenerating;
+        });
+
+        // Handle Enter to send (Shift+Enter for new line)
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!sendBtn.disabled) {
+                    chatForm.dispatchEvent(new Event('submit'));
+                }
+            }
+        });
+
+        // Handle Persona change
+        personaSelect.addEventListener('change', (e) => {
+            currentPersona = e.target.value;
+            personaDescription.textContent = PERSONAS[currentPersona].description;
+            showToast(`Switched to ${PERSONAS[currentPersona].label}`);
+        });
+
+        // Handle Starter Chips
+        document.querySelectorAll('.starter-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const prompt = chip.getAttribute('data-prompt');
+                userInput.value = prompt;
+                userInput.dispatchEvent(new Event('input'));
+                chatForm.dispatchEvent(new Event('submit'));
+            });
+        });
+
+        // Clear Chat History
+        clearBtn.addEventListener('click', () => {
+            if (chatHistory.length === 0) return;
+            chatHistory = [];
+            // Remove all message nodes except emptyState
+            Array.from(messagesList.children).forEach(child => {
+                if (child.id !== 'emptyState') child.remove();
+            });
+            emptyState.classList.remove('hidden');
+            showToast('Chat cleared');
+        });
+
+        // Scroll to bottom smoothly
+        function scrollToBottom() {
+            chatContainer.scrollTo({
+                top: chatContainer.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+
+        // Render a User or AI message bubble
+        function appendMessage(role, text, isError = false) {
+            emptyState.classList.add('hidden');
+
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex w-full animate-message ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            if (role === 'user') {
+                wrapper.innerHTML = `
+                    <div class="max-w-[85%] sm:max-w-[75%] bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm sm:text-base shadow-md leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(text)}</div>
+                `;
+            } else {
+                const htmlContent = isError ? `<p class="text-red-400">${escapeHtml(text)}</p>` : marked.parse(text);
+                wrapper.innerHTML = `
+                    <div class="flex gap-3 max-w-[92%] sm:max-w-[82%] group">
+                        <div class="flex-none w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 flex items-center justify-center mt-0.5">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400"></i>
+                        </div>
+                        <div class="flex flex-col gap-1.5 min-w-0">
+                            <div class="bg-nova-surface border border-nova-border rounded-2xl rounded-tl-sm px-4 py-3 text-sm sm:text-base text-zinc-200 prose-nova break-words shadow-sm">
+                                ${htmlContent}
+                            </div>
+                            ${!isError ? `
+                            <div class="flex items-center gap-2 pl-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                                <button class="copy-btn flex items-center gap-1 text-[11px] text-zinc-500 hover:text-zinc-200 transition py-0.5 px-1.5 rounded-md hover:bg-zinc-800">
+                                    <i data-lucide="copy" class="w-3 h-3"></i>
+                                    <span>Copy</span>
+                                </button>
+                            </div>` : ''}
+                        </div>
+                    </div>
+                `;
+
+                if (!isError) {
+                    const copyBtn = wrapper.querySelector('.copy-btn');
+                    copyBtn.addEventListener('click', () => copyToClipboard(text));
+                }
+            }
+
+            messagesList.appendChild(wrapper);
+            lucide.createIcons({ nodes: [wrapper] });
+            scrollToBottom();
+            return wrapper;
+        }
+
+        // Create and append typing indicator
+        function appendTypingIndicator() {
+            emptyState.classList.add('hidden');
+            const wrapper = document.createElement('div');
+            wrapper.id = 'typingIndicator';
+            wrapper.className = 'flex w-full justify-start animate-message';
+            wrapper.innerHTML = `
+                <div class="flex gap-3 items-start">
+                    <div class="flex-none w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 flex items-center justify-center">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400"></i>
+                    </div>
+                    <div class="bg-nova-surface border border-nova-border rounded-2xl rounded-tl-sm px-4 py-3.5 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
+                    </div>
+                </div>
+            `;
+            messagesList.appendChild(wrapper);
+            lucide.createIcons({ nodes: [wrapper] });
+            scrollToBottom();
+            return wrapper;
+        }
+
+        // Escape HTML for safe user text rendering
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Fetch Gemini API with exponential backoff
+        async function callGeminiAPI(promptText) {
+            const payload = {
+                contents: chatHistory,
+                systemInstruction: {
+                    parts: [{ text: PERSONAS[currentPersona].systemPrompt }]
+                }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429 && attempt < delays.length) {
+                            await new Promise(res => setTimeout(res, delays[attempt]));
+                            continue;
+                        }
+                        throw new Error(`API error (${response.status})`);
+                    }
+
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) {
+                        throw new Error('No response generated.');
+                    }
+                    return text;
+                } catch (err) {
+                    if (attempt < delays.length) {
+                        await new Promise(res => setTimeout(res, delays[attempt]));
+                    } else {
+                        throw err;
+                    }
+                }
+            }
+        }
+
+        // Handle Form Submit
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = userInput.value.trim();
+            if (!text || isGenerating) return;
+
+            // Reset input
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            isGenerating = true;
+            sendBtn.disabled = true;
+
+            // Append user message
+            appendMessage('user', text);
+            chatHistory.push({ role: 'user', parts: [{ text }] });
+
+            // Show typing indicator
+            const indicator = appendTypingIndicator();
+
+            try {
+                const reply = await callGeminiAPI(text);
+                indicator.remove();
+                appendMessage('model', reply);
+                chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+            } catch (err) {
+                indicator.remove();
+                appendMessage('model', 'Sorry, something went wrong while reaching Nova AI. Please try again.', true);
+                chatHistory.pop(); // remove failed turn from history
+            } finally {
+                isGenerating = false;
+                sendBtn.disabled = userInput.value.trim().length === 0;
+                userInput.focus();
+            }
+        });
+    </script>
+</body>
+</html>
